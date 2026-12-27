@@ -1,127 +1,87 @@
-# ENISo AI Pilot — Intelligent Administrative Assistant
+# ENISo AI Pilot — Administrative Assistant (RAG)
 
-An AI-powered administrative assistant designed to help ENISo students access institutional information through a multilingual conversational interface.
-
-ENISo AI Pilot uses Retrieval-Augmented Generation (RAG) to retrieve relevant information from a knowledge base and generate context-aware answers using Large Language Models (LLMs).
+A chat assistant that helps ENISo students find information about internships, the final-year project (PFE), registrations and other administrative procedures. It answers only from the school documents it has indexed, and shows the passages it used.
 
 ## Features
 
-- **Retrieval-Augmented Generation (RAG):** grounds answers in relevant retrieved documents.
-- **Multilingual support:** automatic language detection for more than six languages.
-- **LLM integration:** support for locally hosted models through Ollama and API-based inference through Groq.
-- **Semantic search:** vector-based document retrieval using ChromaDB.
-- **Authentication:** JWT-based user authentication.
-- **Conversation persistence:** MongoDB integration for storing conversation history.
-- **Interactive interface:** Streamlit-based user interface.
-- **Local inference:** designed to support local model execution, including Mistral 7B.
+- **Answers grounded in documents:** the three most relevant passages are retrieved and given to the model as context.
+- **Sources displayed:** each answer comes with the passages it is based on.
+- **Several languages:** the question's language is detected (French, English, Arabic, Spanish, Italian, German, Russian, Chinese) and the model is asked to reply in the same one.
+- **Local or cloud model:** Mistral 7B through Ollama when it is running, otherwise Llama 3.3 70B through the Groq API.
+- **User feedback (optional):** 👍 / 👎 ratings stored in MongoDB. The app also works without MongoDB.
 
-## Technology Stack
+## How it works
 
-| Category | Technologies |
-|---|---|
+```mermaid
+flowchart LR
+    D[Documents<br/>PDF, Word, text] --> S[Split into chunks<br/>500 characters, overlap 50]
+    S --> E[Multilingual embeddings]
+    E --> V[(ChromaDB)]
+    Q[Question] --> L[Language detection]
+    L --> R[Retrieve 3 passages]
+    V --> R
+    R --> M{Ollama running?}
+    M -->|yes| O[Mistral 7B, local]
+    M -->|no| G[Llama 3.3 70B, Groq API]
+    O --> A[Answer and sources]
+    G --> A
+```
+
+## Technology stack
+
+| Part | Technologies |
+| --- | --- |
 | Language | Python |
-| LLM orchestration | LangChain, LangGraph |
-| Local inference | Ollama, Mistral 7B |
-| API-based inference | Groq |
+| RAG pipeline | LangChain |
+| Embeddings | Sentence Transformers (`paraphrase-multilingual-MiniLM-L12-v2`) |
 | Vector database | ChromaDB |
-| Embeddings | Sentence Transformers, Hugging Face |
-| Frontend | Streamlit |
-| Authentication | JWT |
-| Persistence | MongoDB |
-| Deployment | Streamlit Cloud |
+| Models | Mistral 7B (Ollama), Llama 3.3 70B (Groq) |
+| Interface | Streamlit |
+| Feedback storage | MongoDB (optional) |
 
-## Architecture
+## Project structure
 
-The application follows a RAG-based workflow:
-
-1. **User input:** the student submits a question.
-2. **Language detection:** the application identifies the user's language.
-3. **Document retrieval:** ChromaDB retrieves relevant information from the knowledge base.
-4. **Context construction:** retrieved passages are combined with the user's question.
-5. **Answer generation:** an LLM generates a context-aware response.
-6. **Conversation management:** the application handles authentication and conversation persistence.
-
-## Getting Started
-
-### Prerequisites
-
-- Python compatible with the project's dependencies.
-- Git.
-- An Ollama installation and a supported local model, if using local inference.
-- A Groq API key, if using Groq inference.
-- Access to MongoDB, if required by the selected application configuration.
-
-### Installation
-
-Clone the repository:
-
-```bash
-git clone (https://github.com/bechakhaled1932-coder/RAG.git)
-cd <REPOSITORY_DIRECTORY>
+```text
+├── app.py                # Streamlit application
+├── front.py              # Page layout and styles
+├── ingest.py             # Loads, splits and indexes the documents
+├── rag_pipeline.py       # Retrieval, model choice, prompt, language detection
+├── database.py           # Feedback storage in MongoDB
+├── generate_dataset.py   # Builds a question/answer dataset with Groq
+├── dataset_eniso.json    # Generated dataset
+├── documents/            # Source documents
+└── requirements.txt
 ```
 
-Create and activate a virtual environment.
-
-**Windows:**
-
-```powershell
-python -m venv .venv
-.venv\Scripts\activate
-```
-
-**Linux / macOS:**
+## Getting started
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-```
-
-Install the dependencies:
-
-```bash
-python -m pip install --upgrade pip
+git clone https://github.com/bechakhaled1932-coder/RAG.git
+cd RAG
+python3 -m venv venv
+source venv/bin/activate        # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-### Configuration
+Choose a model:
 
-Configure the environment variables required by your application. Store credentials and API keys in a local `.env` file when supported.
+- **Local:** install [Ollama](https://ollama.com), then run `ollama pull mistral`.
+- **Cloud:** create a `.env` file containing `GROQ_API_KEY=your_key`. This file is ignored by Git.
 
-Never commit secrets, private keys, database credentials, or API tokens to version control.
-
-### Running the Application
-
-Once the application's entry point and configuration have been identified, launch the application using the command corresponding to its actual implementation.
-
-For example, if the Streamlit entry point is `app.py`:
+Start the app:
 
 ```bash
 streamlit run app.py
 ```
 
-## Project Structure
+The first start indexes the files in `documents/`. After adding or changing a document, delete the `vectordb/` folder and restart.
 
-The repository structure will be documented here once the source files have been reviewed.
+## Known limits
 
-```text
-ENISo-AI-Pilot/
-├── requirements.txt
-├── README.md
-├── .gitignore
-├── .env.example
-└── ...
-```
+- No user accounts or authentication: to be added before any public deployment.
+- No automated evaluation of answer quality yet.
+- Small document base (four text files).
 
-## Security
+## Author
 
-- Keep API keys and authentication secrets outside the source code.
-- Do not commit `.env` files containing real credentials.
-- Review authentication, session management, and database access before deploying the application publicly.
-
-## Future Improvements
-
-Potential improvements include enhanced retrieval quality, document citation, evaluation of generated answers, and additional administrative knowledge sources.
-
-## License
-
-Specify the project's license before distributing or reusing the code.
+**Khaled Becha**, ICT engineering student at ENISo – [GitHub](https://github.com/bechakhaled1932-coder)

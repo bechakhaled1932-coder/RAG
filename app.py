@@ -16,6 +16,14 @@ try:
 except:
     MONGODB_AVAILABLE = False
 
+# === Feedback ===
+# Appelé par on_click : Streamlit relance le script à chaque clic, donc
+# l'enregistrement doit se faire dans un callback et non sous le bouton.
+def save_feedback(msg_id, question, answer, sources, feedback):
+    save_conversation(question, answer, sources, feedback)
+    st.session_state.feedback_given[msg_id] = feedback
+    st.toast("Merci pour votre retour !")
+
 # === Config ===
 set_page_config()
 load_css()
@@ -84,15 +92,11 @@ if question := st.chat_input("Posez votre question... / اطرح سؤالك... /
                 st.write("**Cette réponse vous a-t-elle aidé ?**")
                 col_like, col_dislike, col_empty = st.columns([1, 1, 4])
                 with col_like:
-                    if st.button("👍", key=f"like_{msg_id}"):
-                        save_conversation(question, answer, sources, "👍")
-                        st.session_state.feedback_given[msg_id] = "👍"
-                        st.success("Merci !")
+                    st.button("👍", key=f"like_{msg_id}", on_click=save_feedback,
+                              args=(msg_id, question, answer, sources, "👍"))
                 with col_dislike:
-                    if st.button("👎", key=f"dislike_{msg_id}"):
-                        save_conversation(question, answer, sources, "👎")
-                        st.session_state.feedback_given[msg_id] = "👎"
-                        st.info("Merci pour votre retour !")
+                    st.button("👎", key=f"dislike_{msg_id}", on_click=save_feedback,
+                              args=(msg_id, question, answer, sources, "👎"))
             else:
                 st.write(f"Feedback enregistré : {st.session_state.feedback_given[msg_id]}")
 
